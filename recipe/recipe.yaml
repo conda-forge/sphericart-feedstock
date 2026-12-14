@@ -3,7 +3,7 @@ schema_version: 1
 context:
   name: sphericart
   version: "2.0.4"
-  build_number: 2
+  build_number: 3
 
 recipe:
   name: ${{ name|lower }}-split
@@ -13,13 +13,14 @@ source:
   - url: https://github.com/lab-cosmo/sphericart/archive/v${{ version }}.tar.gz
     sha256: 2eeaf6b2684e2059a77ef3226028c5363534d8c3d4fb9629efb954a528d49533
     patches:
-      - respect-cmake-args.patch
+      # backport of https://github.com/lab-cosmo/sphericart/pull/262 (after v2.0.4);
+      # drop at the next release
+      - 0001-Pass-CMAKE_ARGS-from-the-environment-to-CMake.patch
 
 build:
-  # Secondary Linux arches are enabled for CPU builds first.
   number: ${{ build_number }}
   skip:
-    - cuda_compiler_version == "11.8"
+    # Secondary Linux arches are enabled for CPU builds first.
     - cuda_compiler_version != "None" and (ppc64le or aarch64 or win)
 
 outputs:
@@ -85,13 +86,10 @@ outputs:
       # libtorch, so keep the torch output on native platforms only.
       # Current PyTorch pins make the torch output non-final on osx-arm64.
       # Keep the base sphericart output enabled there.
-      # PyTorch does not provide Python 3.14 builds yet. Keep the base
-      # sphericart output enabled for py314 and skip only the torch output.
       skip:
         - ppc64le or aarch64
         - osx and arm64
         - win
-        - match(python, ">=3.14")
       script:
         file: build_torch.sh
     requirements:
