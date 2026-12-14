@@ -1,0 +1,91 @@
+From bee13afac4fc6197803e02203d509310acd16993 Mon Sep 17 00:00:00 2001
+From: "Jeongseok (JS) Lee" <jeongseok@meta.com>
+Date: Sat, 12 Dec 2026 16:16:27 +0000
+Subject: [PATCH] Pass CMAKE_ARGS from the environment to CMake
+
+The three setup.py files run CMake with a fixed list of options, so
+there is no way to pass anything else at build time (offline builds
+with FETCHCONTENT_SOURCE_DIR_GPULITE, SPHERICART_OPENMP=OFF, toolchain
+or cross-compilation settings) short of editing the sources. Read the
+CMAKE_ARGS environment variable used by conda-forge and scikit-build and
+put it before our options, so the options set here still take
+precedence. On Windows, backslashes are doubled before splitting so that
+paths such as the ones conda-forge passes there stay intact.
+---
+ setup.py                  | 8 +++++++-
+ sphericart-jax/setup.py   | 8 +++++++-
+ sphericart-torch/setup.py | 8 +++++++-
+ 3 files changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/setup.py b/setup.py
+index 741d5d3..71d56b8 100644
+--- a/setup.py
++++ b/setup.py
+@@ -1,4 +1,5 @@
+ import os
++import shlex
+ import subprocess
+ import sys
+ import uuid
+@@ -36,7 +37,12 @@ class cmake_ext(build_ext):
+ 
+         os.makedirs(build_dir, exist_ok=True)
+ 
+-        cmake_options = [
++        # CMAKE_ARGS (set e.g. by conda-forge) comes first, so the options below
++        # take precedence. Backslashes are doubled to keep Windows paths intact.
++        cmake_args = os.environ.get("CMAKE_ARGS", "")
++        if sys.platform == "win32":
++            cmake_args = cmake_args.replace("\\", "\\\\")
++        cmake_options = shlex.split(cmake_args) + [
+             "-DCMAKE_BUILD_TYPE=Release",
+             f"-DCMAKE_INSTALL_PREFIX={install_dir}",
+             "-DBUILD_SHARED_LIBS=ON",
+diff --git a/sphericart-jax/setup.py b/sphericart-jax/setup.py
+index f3799c5..32ece6b 100644
+--- a/sphericart-jax/setup.py
++++ b/sphericart-jax/setup.py
+@@ -1,4 +1,5 @@
+ import os
++import shlex
+ import subprocess
+ import sys
+ 
+@@ -42,7 +43,12 @@ class cmake_ext(build_ext):
+ 
+         os.makedirs(build_dir, exist_ok=True)
+ 
+-        cmake_options = [
++        # CMAKE_ARGS (set e.g. by conda-forge) comes first, so the options below
++        # take precedence. Backslashes are doubled to keep Windows paths intact.
++        cmake_args = os.environ.get("CMAKE_ARGS", "")
++        if sys.platform == "win32":
++            cmake_args = cmake_args.replace("\\", "\\\\")
++        cmake_options = shlex.split(cmake_args) + [
+             "-DCMAKE_BUILD_TYPE=Release",
+             f"-DCMAKE_INSTALL_PREFIX={install_dir}",
+             f"-DPython_EXECUTABLE={sys.executable}",
+diff --git a/sphericart-torch/setup.py b/sphericart-torch/setup.py
+index 08baa60..06ce9a1 100644
+--- a/sphericart-torch/setup.py
++++ b/sphericart-torch/setup.py
+@@ -1,4 +1,5 @@
+ import os
++import shlex
+ import shutil
+ import subprocess
+ import sys
+@@ -55,7 +56,12 @@ class cmake_ext(build_ext):
+ 
+         os.makedirs(build_dir, exist_ok=True)
+ 
+-        cmake_options = [
++        # CMAKE_ARGS (set e.g. by conda-forge) comes first, so the options below
++        # take precedence. Backslashes are doubled to keep Windows paths intact.
++        cmake_args = os.environ.get("CMAKE_ARGS", "")
++        if sys.platform == "win32":
++            cmake_args = cmake_args.replace("\\", "\\\\")
++        cmake_options = shlex.split(cmake_args) + [
+             "-DCMAKE_BUILD_TYPE=Release",
+             f"-DCMAKE_INSTALL_PREFIX={install_dir}",
+             "-DSPHERICART_TORCH_BUILD_FOR_PYTHON=ON",
