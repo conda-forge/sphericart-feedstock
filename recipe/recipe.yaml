@@ -86,13 +86,10 @@ outputs:
       # libtorch, so keep the torch output on native platforms only.
       # Current PyTorch pins make the torch output non-final on osx-arm64.
       # Keep the base sphericart output enabled there.
-      # PyTorch does not provide Python 3.14 builds yet. Keep the base
-      # sphericart output enabled for py314 and skip only the torch output.
       skip:
         - ppc64le or aarch64
         - osx and arm64
         - win
-        - match(python, ">=3.14")
       script:
         file: build_torch.sh
     requirements:
